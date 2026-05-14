@@ -16,72 +16,52 @@
 
 package org.lineageos.settings.gamebar;
 
-import android.content.Context;
-import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Toast;
-import org.lineageos.settings.R;
-import java.util.ArrayList;
+
+import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
+import androidx.preference.PreferenceScreen;
+
+import com.android.settingslib.widget.SettingsBasePreferenceFragment;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class GameBarAppSelectorFragment extends Fragment {
+public class GameBarAppSelectorFragment extends SettingsBasePreferenceFragment {
 
     public static final String PREF_AUTO_APPS = "game_bar_auto_apps";
 
-    private RecyclerView recyclerView;
-    private GameBarAppsAdapter adapter;
-    private PackageManager packageManager;
-    private List<ApplicationInfo> allApps;
-
-    @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.game_bar_app_selector, container, false);
-    }
-
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        recyclerView = view.findViewById(R.id.app_list);
-        packageManager = getContext().getPackageManager();
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        loadApps();
-    }
-
-    private void loadApps() {
-        allApps = new ArrayList<>();
-        List<ApplicationInfo> installedApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
+    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(requireContext());
+        setPreferenceScreen(screen);
+        PackageManager packageManager = requireContext().getPackageManager();
+        List<ApplicationInfo> installedApps =
+                packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
         Set<String> autoApps = getSavedAutoApps();
         for (ApplicationInfo appInfo : installedApps) {
             if ((appInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0 &&
-                !appInfo.packageName.equals(getContext().getPackageName()) &&
+                !appInfo.packageName.equals(requireContext().getPackageName()) &&
                 !autoApps.contains(appInfo.packageName)) {
-                allApps.add(appInfo);
+                Preference pref = new Preference(requireContext());
+                pref.setTitle(appInfo.loadLabel(packageManager));
+                pref.setSummary(appInfo.packageName);
+                pref.setIcon(appInfo.loadIcon(packageManager));
+                pref.setPersistent(false);
+                pref.setOnPreferenceClickListener(preference -> {
+                    addAppToAutoList(appInfo.packageName);
+                    Toast.makeText(requireContext(), pref.getTitle() + " added.",
+                            Toast.LENGTH_SHORT).show();
+                    screen.removePreference(pref);
+                    return true;
+                });
+                screen.addPreference(pref);
             }
         }
-        adapter = new GameBarAppsAdapter(packageManager, allApps, new GameBarAppsAdapter.OnAppClickListener() {
-            @Override
-            public void onAppClick(ApplicationInfo appInfo) {
-                addAppToAutoList(appInfo.packageName);
-                Toast.makeText(getContext(), appInfo.loadLabel(packageManager) + " added.", Toast.LENGTH_SHORT).show();
-                allApps.remove(appInfo);
-                adapter.notifyDataSetChanged();
-            }
-        });
-        recyclerView.setAdapter(adapter);
     }
 
     private Set<String> getSavedAutoApps() {

@@ -16,68 +16,47 @@
 
 package org.lineageos.settings.gamebar;
 
-import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Toast;
-import org.lineageos.settings.R;
-import java.util.ArrayList;
+
+import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
+import androidx.preference.PreferenceScreen;
+
+import com.android.settingslib.widget.SettingsBasePreferenceFragment;
+
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
-public class GameBarAppRemoverFragment extends Fragment {
-
-    private RecyclerView recyclerView;
-    private GameBarAutoAppsAdapter adapter;
-    private PackageManager packageManager;
-    private List<ApplicationInfo> autoAppsList;
-
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.game_bar_app_selector, container, false);
-    }
+public class GameBarAppRemoverFragment extends SettingsBasePreferenceFragment {
 
     @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        recyclerView = view.findViewById(R.id.app_list);
-        packageManager = getContext().getPackageManager();
-        recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        loadAutoApps();
-    }
-
-    private void loadAutoApps() {
-        Set<String> autoAppsSet = getSavedAutoApps();
-        autoAppsList = new ArrayList<>();
-        for (String pkg : autoAppsSet) {
+    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(requireContext());
+        setPreferenceScreen(screen);
+        PackageManager packageManager = requireContext().getPackageManager();
+        for (String pkg : getSavedAutoApps()) {
             try {
                 ApplicationInfo info = packageManager.getApplicationInfo(pkg, 0);
-                autoAppsList.add(info);
+                Preference pref = new Preference(requireContext());
+                pref.setTitle(info.loadLabel(packageManager));
+                pref.setSummary(pkg);
+                pref.setIcon(info.loadIcon(packageManager));
+                pref.setPersistent(false);
+                pref.setOnPreferenceClickListener(preference -> {
+                    removeAppFromAutoList(pkg);
+                    Toast.makeText(requireContext(), pref.getTitle() + " removed.",
+                            Toast.LENGTH_SHORT).show();
+                    screen.removePreference(pref);
+                    return true;
+                });
+                screen.addPreference(pref);
             } catch (PackageManager.NameNotFoundException e) {
+                removeAppFromAutoList(pkg);
             }
         }
-        adapter = new GameBarAutoAppsAdapter(packageManager, autoAppsList, new GameBarAutoAppsAdapter.OnAppRemoveListener() {
-            @Override
-            public void onAppRemove(ApplicationInfo appInfo) {
-                removeAppFromAutoList(appInfo.packageName);
-                Toast.makeText(getContext(), appInfo.loadLabel(packageManager) + " removed.", Toast.LENGTH_SHORT).show();
-                autoAppsList.remove(appInfo);
-                adapter.notifyDataSetChanged();
-            }
-        });
-        recyclerView.setAdapter(adapter);
     }
 
     private Set<String> getSavedAutoApps() {
