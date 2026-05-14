@@ -25,11 +25,11 @@ import android.widget.Toast;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.SeekBarPreference;
 import androidx.preference.SwitchPreference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.android.settingslib.widget.MainSwitchPreference;
+import com.android.settingslib.widget.SliderPreference;
 
 import org.lineageos.settings.R;
 
@@ -53,11 +53,11 @@ public class GameBarFragment extends PreferenceFragmentCompat {
     private SwitchPreferenceCompat mSingleTapTogglePref;
     private SwitchPreferenceCompat mLongPressEnablePref;
     private ListPreference  mLongPressTimeoutPref;
-    private SeekBarPreference mTextSizePref;
-    private SeekBarPreference mBgAlphaPref;
-    private SeekBarPreference mCornerRadiusPref;
-    private SeekBarPreference mPaddingPref;
-    private SeekBarPreference mItemSpacingPref;
+    private SliderPreference mTextSizePref;
+    private SliderPreference mBgAlphaPref;
+    private SliderPreference mCornerRadiusPref;
+    private SliderPreference mPaddingPref;
+    private SliderPreference mItemSpacingPref;
     private ListPreference mUpdateIntervalPref;
     private ListPreference mTextColorPref;
     private ListPreference mTitleColorPref;
@@ -383,4 +383,3 @@ public class GameBarFragment extends PreferenceFragmentCompat {
         startActivity(intent);
     }
 }
-
