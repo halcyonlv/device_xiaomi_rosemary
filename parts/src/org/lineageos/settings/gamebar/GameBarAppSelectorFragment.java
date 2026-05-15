@@ -43,9 +43,16 @@ public class GameBarAppSelectorFragment extends SettingsBasePreferenceFragment {
                 packageManager.getInstalledApplications(PackageManager.GET_META_DATA));
         installedApps.removeIf(app -> (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0
                 || app.packageName.equals(requireContext().getPackageName()));
-        installedApps.sort((first, second) -> first.loadLabel(packageManager).toString()
-                .compareToIgnoreCase(second.loadLabel(packageManager).toString()));
         Set<String> autoApps = getSavedAutoApps();
+        installedApps.sort((first, second) -> {
+            int enabledOrder = Boolean.compare(autoApps.contains(second.packageName),
+                    autoApps.contains(first.packageName));
+            if (enabledOrder != 0) {
+                return enabledOrder;
+            }
+            return first.loadLabel(packageManager).toString()
+                    .compareToIgnoreCase(second.loadLabel(packageManager).toString());
+        });
         for (ApplicationInfo appInfo : installedApps) {
             SwitchPreferenceCompat pref = new SwitchPreferenceCompat(requireContext());
             pref.setTitle(appInfo.loadLabel(packageManager));
