@@ -115,14 +115,6 @@ public class GameBarFragment extends PreferenceFragmentCompat {
                 return true;
             });
         }
-        Preference appRemoverPref = findPreference("game_bar_app_remover");
-        if (appRemoverPref != null) {
-            appRemoverPref.setOnPreferenceClickListener(pref -> {
-                Intent intent = new Intent(getContext(), GameBarAppRemoverActivity.class);
-                startActivity(intent);
-                return true;
-            });
-        }
 
         if (mMasterSwitch != null) {
             mMasterSwitch.setOnPreferenceChangeListener((pref, newValue) -> {

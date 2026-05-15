@@ -19,14 +19,13 @@ package org.lineageos.settings.gamebar;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.widget.Toast;
-
-import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
+import androidx.preference.SwitchPreferenceCompat;
 
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -40,27 +39,25 @@ public class GameBarAppSelectorFragment extends SettingsBasePreferenceFragment {
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(requireContext());
         setPreferenceScreen(screen);
         PackageManager packageManager = requireContext().getPackageManager();
-        List<ApplicationInfo> installedApps =
-                packageManager.getInstalledApplications(PackageManager.GET_META_DATA);
+        List<ApplicationInfo> installedApps = new ArrayList<>(
+                packageManager.getInstalledApplications(PackageManager.GET_META_DATA));
+        installedApps.removeIf(app -> (app.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                || app.packageName.equals(requireContext().getPackageName()));
+        installedApps.sort((first, second) -> first.loadLabel(packageManager).toString()
+                .compareToIgnoreCase(second.loadLabel(packageManager).toString()));
         Set<String> autoApps = getSavedAutoApps();
         for (ApplicationInfo appInfo : installedApps) {
-            if ((appInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0 &&
-                !appInfo.packageName.equals(requireContext().getPackageName()) &&
-                !autoApps.contains(appInfo.packageName)) {
-                Preference pref = new Preference(requireContext());
-                pref.setTitle(appInfo.loadLabel(packageManager));
-                pref.setSummary(appInfo.packageName);
-                pref.setIcon(appInfo.loadIcon(packageManager));
-                pref.setPersistent(false);
-                pref.setOnPreferenceClickListener(preference -> {
-                    addAppToAutoList(appInfo.packageName);
-                    Toast.makeText(requireContext(), pref.getTitle() + " added.",
-                            Toast.LENGTH_SHORT).show();
-                    screen.removePreference(pref);
-                    return true;
-                });
-                screen.addPreference(pref);
-            }
+            SwitchPreferenceCompat pref = new SwitchPreferenceCompat(requireContext());
+            pref.setTitle(appInfo.loadLabel(packageManager));
+            pref.setSummary(appInfo.packageName);
+            pref.setIcon(appInfo.loadIcon(packageManager));
+            pref.setPersistent(false);
+            pref.setChecked(autoApps.contains(appInfo.packageName));
+            pref.setOnPreferenceChangeListener((preference, value) -> {
+                updateAutoApp(appInfo.packageName, (boolean) value);
+                return true;
+            });
+            screen.addPreference(pref);
         }
     }
 
@@ -69,9 +66,13 @@ public class GameBarAppSelectorFragment extends SettingsBasePreferenceFragment {
                 .getStringSet(PREF_AUTO_APPS, new HashSet<>());
     }
 
-    private void addAppToAutoList(String packageName) {
+    private void updateAutoApp(String packageName, boolean enabled) {
         Set<String> autoApps = new HashSet<>(getSavedAutoApps());
-        autoApps.add(packageName);
+        if (enabled) {
+            autoApps.add(packageName);
+        } else {
+            autoApps.remove(packageName);
+        }
         PreferenceManager.getDefaultSharedPreferences(getContext())
                 .edit().putStringSet(PREF_AUTO_APPS, autoApps).apply();
     }
