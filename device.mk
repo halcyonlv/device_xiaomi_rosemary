@@ -137,7 +137,8 @@ PRODUCT_COPY_FILES += \
 
 # FM Radio
 PRODUCT_PACKAGES += \
-    FMRadio
+    FMTuner \
+    libmtkfmjni
 
 # Gatekeeper
 PRODUCT_PACKAGES += \
